@@ -1,4 +1,6 @@
-# NEVER GENESIS RICKANGELION
+# Evangelion DS
+
+*(in-game title: NEVER GENESIS RICKANGELION)*
 
 A Nintendo DS "game" that does one thing: as soon as it boots, it plays your local copy of
 *Never Gonna Give You Up*. The presentation borrows from 90s mecha anime: a fake boot terminal,
@@ -48,6 +50,13 @@ cropping it to 4:3).
 
 Requirements: `ffmpeg` and Python 3, plus Docker (the script uses the official `devkitpro/devkitarm`
 image). If you have devkitPro installed locally with `DEVKITARM` set, it runs `make` directly.
+
+## Name on the home screen
+
+The ROM's banner title is **Evangelion DS**, so that's the name DS menus, TWiLight Menu++ and
+3DS home-screen forwarders show. To change it, edit `GAME_TITLE` in the `Makefile` and rebuild.
+If you already made a forwarder, delete it and make it again from the new ROM, because the name
+is copied when the forwarder is created.
 
 ## What it does
 

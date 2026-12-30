@@ -14,9 +14,9 @@ DATA		:=
 INCLUDES	:=	include
 NITRODATA	:=	nitrofiles
 
-GAME_TITLE	:=	NEVER GENESIS RICKANGELION
-GAME_SUBTITLE1	:=	Unit-87 Activation
-GAME_SUBTITLE2	:=	Roll Laboratories
+# Name shown in DS menus, TWiLight Menu++ and 3DS home-screen forwarders.
+# A single line on purpose: devkitPro's default rule would add two subtitle lines.
+GAME_TITLE	:=	Evangelion DS
 GAME_ICON	:=	$(CURDIR)/../icon.bmp
 
 ARCH	:=	-march=armv5te -mtune=arm946e-s -mthumb
@@ -57,7 +57,9 @@ clean:
 #---------------------------------------------------------------------------------
 else
 
-$(OUTPUT).nds	: 	$(OUTPUT).elf $(shell find $(TOPDIR)/$(NITRODATA)) $(TOPDIR)/icon.bmp
+$(OUTPUT).nds	: 	$(OUTPUT).elf $(shell find $(TOPDIR)/$(NITRODATA)) $(TOPDIR)/icon.bmp $(TOPDIR)/Makefile
+	ndstool -c $@ -9 $< $(_ARM7_ELF) -b $(GAME_ICON) "$(GAME_TITLE)" $(_ADDFILES)
+	@echo built ... $(notdir $@)
 $(OUTPUT).elf	:	$(OFILES)
 
 -include $(DEPSDIR)/*.d
