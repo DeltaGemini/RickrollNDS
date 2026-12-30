@@ -4,7 +4,8 @@
 #   ./build.sh music_video.mp4       audio AND video from one file
 #   ./build.sh song.mp3              audio only
 #   ./build.sh song.mp3 video.mp4    audio and video from separate files
-# Needs Docker (official devkitpro/devkitarm image) unless DEVKITARM is set.
+# Needs Docker (official devkitpro/devkitarm image) unless a full devkitPro with nds-dev is installed.
+# Run with no arguments to rebuild using the files already in nitrofiles/.
 # Embedding needs ffmpeg (and python3 for the video).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -30,9 +31,16 @@ if [ $# -ge 1 ]; then
   fi
 fi
 
-if [ -n "${DEVKITARM:-}" ]; then
+# Use a local devkitPro only if it has the current libnds (calico-based); otherwise use Docker
+dkp="${DEVKITPRO:-/opt/devkitpro}"
+if [ -z "${USE_DOCKER:-}" ] && [ -n "${DEVKITARM:-}" ] &&
+   [ -f "$dkp/libnds/include/nds/ndstypes.h" ] && [ -d "$dkp/calico" ]; then
   make
 else
+  if [ -n "${DEVKITARM:-}" ]; then
+    echo "local devkitPro is missing libnds/calico (install with: sudo dkp-pacman -S nds-dev), using Docker"
+  fi
+  command -v docker >/dev/null || { echo "Docker is needed to build (or install devkitPro's nds-dev)" >&2; exit 1; }
   docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/src -w /src devkitpro/devkitarm make
 fi
 echo "ROM: $PWD/rickangelion.nds"
