@@ -3,6 +3,7 @@
 #include <string.h>
 #include "audio.h"
 #include "scenes.h"
+#include "video.h"
 
 static u8 topBuf[SCR_W * SCR_H] __attribute__((aligned(32)));
 static u8 botBuf[SCR_W * SCR_H] __attribute__((aligned(32)));
@@ -32,11 +33,18 @@ int main(void) {
 	in.src = audioSource();
 	in.err = audioError();
 	in.len = audioLengthMs();
+	if (in.audioOk && videoOpen()) {
+		in.videoW = videoWidth();
+		in.videoH = videoHeight();
+		videoLoadPalette(BG_PALETTE_SUB);
+	}
 
 	while (pmMainLoop()) {
 		if (in.audioOk) {
 			in.t = audioPosMs();
 			audioScope(in.scope, SCOPE_N);
+			videoSeekMs(in.t);
+			in.video = videoFrame();
 		} else {
 			in.t = in.frame * 1000 / 60;
 		}

@@ -1,15 +1,32 @@
 #!/usr/bin/env bash
-# Build the ROM. Optionally embed a song:  ./build.sh path/to/song.(mp3|wav|flac|...)
-# Needs Docker (uses the official devkitpro/devkitarm image) unless DEVKITARM is set.
-# Embedding a song needs ffmpeg.
+# Build the ROM, optionally embedding the song and the music video:
+#   ./build.sh                       ROM only (reads rickroll.wav / rickroll.rvid from the SD card)
+#   ./build.sh music_video.mp4       audio AND video from one file
+#   ./build.sh song.mp3              audio only
+#   ./build.sh song.mp3 video.mp4    audio and video from separate files
+# Needs Docker (official devkitpro/devkitarm image) unless DEVKITARM is set.
+# Embedding needs ffmpeg (and python3 for the video).
 set -euo pipefail
 cd "$(dirname "$0")"
 
+has_video() {
+  [ -n "$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_type -of csv=p=0 "$1" 2>/dev/null)" ] &&
+  # cover art in an MP3 counts as a "video" stream with one frame; ignore it
+  [ "$(ffprobe -v error -select_streams v:0 -show_entries stream_disposition=attached_pic -of csv=p=0 "$1")" != "1" ]
+}
+
 if [ $# -ge 1 ]; then
   command -v ffmpeg >/dev/null || { echo "ffmpeg is needed to convert the song" >&2; exit 1; }
-  # 32 kHz is the highest rate the DS stream mixer takes; mono keeps the ROM ~14 MB
+  # 32 kHz is the highest rate the DS stream mixer takes; mono keeps the ROM smaller
   ffmpeg -loglevel error -y -i "$1" -vn -ac 1 -ar 32000 -c:a pcm_s16le nitrofiles/song.wav
   echo "embedded $(du -h nitrofiles/song.wav | cut -f1) of audio"
+  rm -f nitrofiles/video.rvid
+  video="${2:-$1}"
+  if has_video "$video"; then
+    python3 tools/make_video.py "$video" nitrofiles/video.rvid ${VIDEO_ARGS:-}
+  else
+    echo "no video stream found, building audio only"
+  fi
 fi
 
 if [ -n "${DEVKITARM:-}" ]; then

@@ -1,7 +1,6 @@
 #include <stdio.h>
 #include <string.h>
-#include <filesystem.h>
-#include <fat.h>
+#include "storage.h"
 #include <maxmod9.h>
 #include "audio.h"
 
@@ -159,11 +158,10 @@ bool audioStart(void) {
 	errMsg = "no rickroll.wav found";
 	bool found = false;
 
-	if (nitroFSInit(NULL)) found = tryOpen("nitro:/song.wav");
-	if (!found && fatInitDefault()) {
-		for (unsigned i = 0; i < sizeof sdPaths / sizeof *sdPaths && !found; i++)
-			found = tryOpen(sdPaths[i]);
-	}
+	storageInit();
+	found = tryOpen("nitro:/song.wav");
+	for (unsigned i = 0; i < sizeof sdPaths / sizeof *sdPaths && !found; i++)
+		found = tryOpen(sdPaths[i]);
 	if (!found) return false;
 
 	outRate = srcRate > MAX_STREAM_RATE ? MAX_STREAM_RATE : srcRate;

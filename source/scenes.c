@@ -252,6 +252,61 @@ static void bottomError(u8 *fb, const SceneIn *in) {
 	for (int i = 0; i < 6; i++) gfxText(fb, 10, 66 + i * 14, lines[i], C_GREEN, 1);
 }
 
+// waveform scale: follow the loudest recent sample so quiet passages still move
+static int scopeRange(const SceneIn *in) {
+	int peak = 2500;
+	for (int i = 0; i < SCOPE_N; i++) {
+		int v = in->scope[i] < 0 ? -in->scope[i] : in->scope[i];
+		if (v > peak) peak = v;
+	}
+	return peak + peak / 8;
+}
+
+// Lower half when a music video is present: video on the left, compact gauges on the right
+static void bottomVideoPanel(u8 *fb, const SceneIn *in, int sync, const char *syncText) {
+	const int vx = 8, vy = 78;
+	gfxFrame(fb, vx - 1, vy - 1, in->videoW + 2, in->videoH + 2, C_GREEN);
+	gfxBlit(fb, vx, vy, in->videoW, in->videoH, in->video);
+	if (in->frame & 32) {
+		int lx = vx + in->videoW - 30;
+		gfxRect(fb, lx - 2, vy + 2, 30, 11, C_BLACK);
+		gfxRect(fb, lx, vy + 5, 4, 4, C_RED);
+		gfxText(fb, lx + 6, vy + 2, "LIVE", C_RED, 1);
+	}
+
+	const int px = vx + in->videoW + 8, pw = SCR_W - 6 - px;
+	gfxStamp(fb, S_L_SYNC, px, 79, C_GREEN);
+	gfxText(fb, px, 91, syncText, C_GREEN, 1);
+	gfxFrame(fb, px, 104, pw, 9, C_DKGREEN);
+	gfxRect(fb, px + 2, 106, (pw - 4) * sync / 4000, 5, C_GREEN);
+
+	// mini oscilloscope
+	int range = scopeRange(in);
+	const int sy = 118, sh = 34;
+	for (int i = 0; i <= pw; i += 16) gfxVLine(fb, px + i, sy, sh, C_DKGREEN);
+	gfxHLine(fb, px, sy + sh / 2, pw, C_DKGREEN);
+	gfxFrame(fb, px, sy, pw + 1, sh + 1, C_GREEN);
+	int prev = sy + sh / 2;
+	for (int i = 0; i < pw; i++) {
+		int v = in->scope[i * SCOPE_N / pw] * (sh / 2 - 2) / range;
+		if (v > sh / 2 - 2) v = sh / 2 - 2;
+		if (v < -(sh / 2 - 2)) v = -(sh / 2 - 2);
+		int py = sy + sh / 2 - v;
+		gfxLine(fb, px + i, prev, px + i + 1, py, C_LIME);
+		prev = py;
+	}
+
+	// hex alarms
+	int beat = in->t / BEAT_MS;
+	for (int i = 0; i < 3; i++) {
+		int cx = px + 14 + i * (pw - 28) / 2, cy = 167;
+		bool lit = i == beat % 3;
+		gfxHex(fb, cx, cy, 12, lit ? C_RED : C_DKRED);
+		gfxHex(fb, cx, cy, 10, lit ? C_RED : C_BLACK);
+		gfxStamp(fb, S_L_ROLL, cx - gfxStampW(S_L_ROLL) / 2, cy - gfxStampH(S_L_ROLL) / 2, lit ? C_BLACK : C_RED);
+	}
+}
+
 void drawBottom(u8 *fb, const SceneIn *in, SceneOut *out) {
 	gfxClear(fb, C_BLACK);
 	gfxHazard(fb, 0, 10, in->frame);
@@ -289,6 +344,7 @@ void drawBottom(u8 *fb, const SceneIn *in, SceneOut *out) {
 	sync += (in->frame * 7) % 9;
 	char buf[24];
 	snprintf(buf, sizeof buf, "%3d.%d%%", sync / 10, sync % 10);
+	if (in->video) { bottomVideoPanel(fb, in, sync, buf); return; }
 	gfxStamp(fb, S_L_SYNC, 10, 80, C_GREEN);
 	gfxText(fb, 78, 79, buf, C_GREEN, 1);
 	int bx = 130, bw = 118;
@@ -297,6 +353,7 @@ void drawBottom(u8 *fb, const SceneIn *in, SceneOut *out) {
 	for (int i = 1; i < 4; i++) gfxVLine(fb, bx + bw * i / 4, 77, 2, C_GREEN);
 
 	// oscilloscope
+	int range = scopeRange(in);
 	const int sx = 8, sy = 94, sw = 240, sh = 56;
 	for (int i = 0; i <= sw; i += 20) gfxVLine(fb, sx + i, sy, sh, C_DKGREEN);
 	for (int j = 0; j <= sh; j += 14) gfxHLine(fb, sx, sy + j, sw, C_DKGREEN);
@@ -304,7 +361,7 @@ void drawBottom(u8 *fb, const SceneIn *in, SceneOut *out) {
 	gfxStamp(fb, S_L_WAVE, sx + 3, sy + 3, C_GREEN);
 	int prev = sy + sh / 2;
 	for (int i = 0; i < SCOPE_N && i < sw; i++) {
-		int v = in->scope[i] * (sh / 2 - 2) / 12000;
+		int v = in->scope[i] * (sh / 2 - 2) / range;
 		if (v > sh / 2 - 2) v = sh / 2 - 2;
 		if (v < -(sh / 2 - 2)) v = -(sh / 2 - 2);
 		int py = sy + sh / 2 - v;

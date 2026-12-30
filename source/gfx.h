@@ -22,6 +22,9 @@ void gfxVLine(u8 *fb, int x, int y, int h, u8 c);
 void gfxLine(u8 *fb, int x0, int y0, int x1, int y1, u8 c);
 void gfxCircle(u8 *fb, int cx, int cy, int r, u8 c);
 
+// copy a w*h 8bpp image
+void gfxBlit(u8 *fb, int x, int y, int w, int h, const u8 *src);
+
 // 1bpp pre-rendered text
 void gfxStamp(u8 *fb, int id, int x, int y, u8 c);
 int  gfxStampW(int id);

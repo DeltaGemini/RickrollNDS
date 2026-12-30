@@ -11,6 +11,8 @@ typedef struct {
 	const char *src; // where the song was loaded from
 	const char *err; // why it was not
 	s16 scope[SCOPE_N];
+	const u8 *video; // current music-video frame, or NULL
+	int videoW, videoH;
 } SceneIn;
 
 typedef struct {

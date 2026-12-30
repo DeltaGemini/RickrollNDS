@@ -80,6 +80,17 @@ void gfxCircle(u8 *fb, int cx, int cy, int r, u8 c) {
 	}
 }
 
+void gfxBlit(u8 *fb, int x, int y, int w, int h, const u8 *src) {
+	for (int j = 0; j < h; j++) {
+		int py = y + j;
+		if ((unsigned)py >= SCR_H) continue;
+		int sx = 0, dx = x, n = w;
+		if (dx < 0) { sx = -dx; n += dx; dx = 0; }
+		if (dx + n > SCR_W) n = SCR_W - dx;
+		if (n > 0) memcpy(fb + py * SCR_W + dx, src + j * w + sx, n);
+	}
+}
+
 int gfxStampW(int id) { return stamps[id].w; }
 int gfxStampH(int id) { return stamps[id].h; }
 
