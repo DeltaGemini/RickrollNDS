@@ -1,0 +1,6 @@
+build/
+*.elf
+*.lst
+*.map
+nitrofiles/song.wav
+/rickangelion.nds
